@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حساب التوصيل</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 480px; margin: auto; padding: 16px; }
+  input, select, button { width: 100%; padding: 10px; margin: 4px 0; font-size: 16px; box-sizing: border-box; }
+  li { display: flex; justify-content: space-between; gap: 8px; margin: 6px 0; }
+  li button { width: auto; margin: 0; padding: 2px 10px; }
+</style>
+</head>
+<body>
+<h2>حساب التوصيل</h2>
+
+<form id="form">
+  <input id="date" type="date" required>
+  <select id="type">
+    <option value="income">مدخول</option>
+    <option value="expense">مصروف</option>
+  </select>
+  <input id="amount" type="number" min="0.01" step="0.01" placeholder="المبلغ بالدرهم" required>
+  <input id="note" type="text" placeholder="ملاحظة (ليسانس، صيانة...)">
+  <button>زيد</button>
+</form>
+
+<h3>الربح الصافي: <span id="total">0.00</span> درهم</h3>
+<ul id="list"></ul>
+
+<script>
+const KEY = "delivery-entries";
+const $ = (id) => document.getElementById(id);
+
+let entries = [];
+try { entries = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) {}
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(entries)); } catch (e) {}
+}
+
+function render() {
+  $("list").innerHTML = "";
+  let total = 0;
+
+  entries.forEach((entry, index) => {
+    const sign = entry.type === "income" ? 1 : -1;
+    total += sign * entry.amount;
+
+    const li = document.createElement("li");
+    const text = document.createElement("span");
+    text.textContent = `${entry.date} | ${sign > 0 ? "+" : "-"}${entry.amount} | ${entry.note}`;
+
+    const del = document.createElement("button");
+    del.textContent = "✕";
+    del.onclick = () => {
+      entries.splice(index, 1);
+      save();
+      render();
+    };
+
+    li.append(text, del);
+    $("list").append(li);
+  });
+
+  $("total").textContent = total.toFixed(2);
+}
+
+$("form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  entries.push({
+    date: $("date").value,
+    type: $("type").value,
+    amount: Number($("amount").value),
+    note: $("note").value.trim(),
+  });
+  save();
+  $("amount").value = "";
+  $("note").value = "";
+  render();
+});
+
+$("date").valueAsDate = new Date();
+render();
+</script>
+</body>
+</html>
